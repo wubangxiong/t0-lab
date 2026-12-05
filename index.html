@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>T0 回测实验室 | T0 BACKTEST LAB</title>
+<script src="assets/tailwind.js"></script>
+<script src="assets/echarts.min.js"></script>
+<link href="assets/fonts/95d4184b/fonts.css" rel="stylesheet">
+<style>
+:root {
+  --bg:#0d1117; --panel:#161b22; --panel2:#0f1419;
+  --red-up:#f85149;  --red-dim:rgba(248,81,73,.15);
+  --green-dn:#3fb950; --green-dim:rgba(63,185,80,.12);
+  --gold:#d2991d;    --gold-dim:rgba(210,153,29,.12);
+  --blue:#58a6ff;    --cyan:#39d2c0;
+  --text:#c9d1d9;    --text2:#8b949e; --dim:#484f58;
+  --border:rgba(48,54,61,.6); --borderH:rgba(88,166,255,.3);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--text);
+  font-family:'Noto Sans SC','JetBrains Mono','Microsoft YaHei',sans-serif;
+  height:100vh; width:100vw; overflow:hidden;
+}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:'JetBrains Mono',monospace}
+
+/* ==================== TOP BAR ==================== */
+.topbar{
+  height:64px; display:flex; align-items:center; gap:12px; flex-wrap:nowrap;
+  padding:0 16px; background:linear-gradient(180deg,#161b22,#0f1419);
+  border-bottom:1px solid var(--border);
+}
+.brand{ font-size:16px; font-weight:900; letter-spacing:2px; color:var(--gold); white-space:nowrap; }
+.brand small{ display:block; font-size:9px; color:var(--text2); font-weight:400; letter-spacing:1px; }
+.ctl-label{ font-size:11px; color:var(--text2); margin-right:4px; white-space:nowrap; }
+.ctl-input{
+  background:var(--bg); border:1px solid var(--border); color:var(--text);
+  font-size:13px; padding:6px 9px; border-radius:6px; outline:none; width:86px;
+  transition:border-color .3s;
+}
+.ctl-input:focus{ border-color:var(--gold); }
+.btn{
+  padding:8px 16px; border-radius:8px; font-size:13px; font-weight:700; letter-spacing:1px;
+  border:1px solid transparent; transition:.25s; white-space:nowrap;
+}
+.btn:disabled{ opacity:.5; cursor:not-allowed; }
+.btn-primary{ background:var(--gold); color:#0d1117; }
+.btn-primary:hover:not(:disabled){ box-shadow:0 0 16px rgba(210,153,29,.5); }
+.btn-blue{ background:var(--blue); color:#0d1117; }
+.btn-blue:hover:not(:disabled){ box-shadow:0 0 16px rgba(88,166,255,.5); }
+.btn-cyan{ background:var(--cyan); color:#0d1117; }
+.btn-cyan:hover:not(:disabled){ box-shadow:0 0 16px rgba(57,210,192,.5); }
+.btn-ghost{ background:transparent; border-color:var(--border); color:var(--text2); }
+.btn-ghost:hover{ border-color:var(--borderH); color:var(--text); }
+.data-status{ font-size:11px; color:var(--cyan); margin-left:auto; text-align:right; line-height:1.5; }
+
+/* ==================== MAIN ==================== */
+.main{ display:grid; grid-template-columns:1fr 400px; grid-template-rows:1fr 240px; height:calc(100vh - 64px); gap:1px; background:#090d14; }
+.chart-panel{ grid-column:1; grid-row:1; background:var(--panel); border:1px solid var(--border); position:relative; display:flex; flex-direction:column; }
+.result-panel{ grid-column:2; grid-row:1 / span 2; background:var(--panel); border:1px solid var(--border); display:flex; flex-direction:column; overflow:hidden; }
+.detail-panel{ grid-column:1; grid-row:2; background:var(--panel); border:1px solid var(--border); display:flex; flex-direction:column; overflow:hidden; }
+.panel-hd{
+  height:30px; display:flex; align-items:center; padding:0 12px; gap:6px;
+  border-bottom:1px solid var(--border); font-size:11px; color:var(--text2); letter-spacing:1px;
+  flex-shrink:0; background:var(--panel2);
+}
+.panel-hd .dot{ width:6px; height:6px; border-radius:50%; }
+.dot-gold{ background:var(--gold); box-shadow:0 0 6px var(--gold); }
+.dot-blue{ background:var(--blue); box-shadow:0 0 6px var(--blue); }
+.dot-green{ background:var(--green-dn); box-shadow:0 0 6px var(--green-dn); }
+.chart-box{ flex:1; min-height:0; }
+
+/* ==================== RESULT TABLE ==================== */
+.result-table-wrap{ flex:1; overflow-y:auto; min-height:0; }
+table{ width:100%; border-collapse:collapse; font-size:11px; }
+thead th{
+  position:sticky; top:0; z-index:2; background:var(--panel2); color:var(--text2);
+  padding:7px 6px; text-align:right; font-weight:500; border-bottom:1px solid var(--border); letter-spacing:.5px;
+}
+thead th:first-child, tbody td:first-child{ text-align:left; }
+tbody td{ padding:6px 6px; text-align:right; border-bottom:1px solid rgba(48,54,61,.3); font-family:'JetBrains Mono',monospace; white-space:nowrap; }
+tbody tr{ cursor:pointer; transition:background .15s; }
+tbody tr:hover{ background:rgba(88,166,255,.06); }
+tbody tr.sel{ background:rgba(210,153,29,.12); box-shadow:inset 2px 0 0 var(--gold); }
+.name-cell{ font-family:'Noto Sans SC',sans-serif; font-weight:700; color:var(--text); }
+.src-chip{ font-size:9px; padding:2px 7px; border-radius:8px; letter-spacing:.5px; }
+.chip-ai{ background:var(--gold-dim); color:var(--gold); border:1px solid rgba(210,153,29,.3); }
+.chip-seed{ background:rgba(88,166,255,.12); color:var(--blue); border:1px solid rgba(88,166,255,.3); }
+.pos{ color:var(--red-up); } .neg{ color:var(--green-dn); }
+
+/* ==================== DETAIL ==================== */
+.stat-cards{ display:flex; gap:10px; padding:10px 12px; flex-wrap:wrap; }
+.stat-card{ background:var(--panel2); border:1px solid var(--border); border-radius:8px; padding:8px 14px; min-width:90px; }
+.stat-card .k{ font-size:10px; color:var(--text2); }
+.stat-card .v{ font-size:18px; font-weight:800; font-family:'JetBrains Mono',monospace; }
+.trade-list{ flex:1; overflow-y:auto; min-height:0; padding:0 12px 10px; font-family:'JetBrains Mono',monospace; font-size:10px; }
+.logic-box{ margin:8px 12px 0; padding:8px 10px; background:var(--panel2); border:1px solid var(--border); border-radius:8px; font-size:11px; color:var(--text2); line-height:1.6; }
+
+/* ==================== EMPTY / TIP ==================== */
+.empty-tip{ color:var(--dim); text-align:center; padding:30px 12px; font-size:12px; line-height:2; }
+
+/* ==================== CONTACT / MODAL ==================== */
+.float-btn{
+  position:fixed; right:14px; bottom:14px; z-index:9000;
+  background:rgba(22,27,34,.92); border:1px solid var(--gold); color:var(--gold);
+  padding:7px 13px; border-radius:8px; font-size:12px; font-weight:700; letter-spacing:1px; transition:.25s;
+}
+.float-btn:hover{ box-shadow:0 0 14px rgba(210,153,29,.45); }
+.modal{
+  position:fixed; inset:0; z-index:10000; background:rgba(0,0,0,.72); backdrop-filter:blur(6px);
+  display:flex; align-items:center; justify-content:center; opacity:0; visibility:hidden; transition:.35s;
+}
+.modal.show{ opacity:1; visibility:visible; }
+.modal-card{
+  width:440px; max-width:92vw; background:linear-gradient(160deg,#161b22,#0f1419);
+  border:1px solid rgba(210,153,29,.5); border-radius:14px; padding:28px 30px 24px; position:relative;
+  box-shadow:0 0 40px rgba(210,153,29,.22);
+}
+.modal-close{ position:absolute; top:10px; right:12px; width:30px; height:30px; color:var(--text2); font-size:18px; background:transparent; border:1px solid var(--border); border-radius:8px; transition:.25s; }
+.modal-close:hover{ color:var(--red-up); border-color:var(--red-up); }
+.modal-title{ text-align:center; font-size:18px; font-weight:900; letter-spacing:2px; color:var(--gold); margin-bottom:4px; }
+.modal-sub{ text-align:center; font-size:12px; color:var(--text2); margin-bottom:20px; }
+.contact-item{ display:flex; align-items:center; justify-content:space-between; background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:11px 14px; margin-bottom:10px; }
+.contact-label{ font-size:11px; color:var(--text2); }
+.contact-value{ font-size:17px; font-weight:700; font-family:'JetBrains Mono',monospace; color:var(--text); }
+.contact-copy{ background:var(--gold); color:#0d1117; border:none; font-size:12px; font-weight:700; padding:6px 14px; border-radius:7px; }
+.contact-tip{ text-align:center; font-size:11px; color:var(--dim); margin-top:4px; }
+.api-field{ display:flex; gap:8px; margin:14px 0 6px; }
+.api-field input{ flex:1; background:var(--bg); border:1px solid var(--border); color:var(--text); padding:9px 12px; border-radius:8px; outline:none; font-size:13px; }
+.api-field input:focus{ border-color:var(--gold); }
+.api-help{ font-size:11px; color:var(--text2); line-height:1.7; }
+.api-help a{ color:var(--blue); text-decoration:none; }
+</style>
+</head>
+<body>
+
+<!-- ==================== TOP BAR ==================== -->
+<div class="topbar">
+  <div class="brand">AI做T策略<small>DEEPSEEK GENERATED T0 STRATEGIES</small></div>
+
+  <span class="ctl-label">标的</span>
+  <input class="ctl-input" id="stockCode" value="600036" placeholder="600036">
+
+  <button class="btn btn-blue" id="btnFetch" onclick="onFetch()">获取数据</button>
+  <button class="btn btn-cyan" id="btnGen" onclick="onGenerate()" disabled>AI生成策略</button>
+  <button class="btn btn-primary" id="btnBacktest" onclick="onBacktest()" disabled>批量回测</button>
+  <button class="btn btn-ghost" onclick="openSettings()">⚙ API设置</button>
+  <button class="btn btn-ghost" onclick="openContact()">📈 专业机构</button>
+
+  <div class="data-status" id="dataStatus">尚未加载数据<br>免费接口单次约 800 根（3~4 个交易日）</div>
+</div>
+
+<!-- ==================== MAIN ==================== -->
+<div class="main">
+  <div class="chart-panel">
+    <div class="panel-hd"><div class="dot dot-blue"></div>1分钟K线 · 买卖信号标注<span id="chartTitle" style="margin-left:auto;color:var(--cyan);"></span></div>
+    <div class="chart-box" id="chart"></div>
+  </div>
+
+  <div class="result-panel">
+    <div class="panel-hd"><div class="dot dot-gold"></div>策略回测排名<span style="margin-left:auto;color:var(--gold);" id="resultCount"></span></div>
+    <div class="result-table-wrap" id="resultTable">
+      <div class="empty-tip">先「获取数据」，再点「AI生成策略」让 DeepSeek 生成<br>多种量化做T策略，本地回测验证后按稳定盈利排序<br><br>没有 Key 也可点「批量回测」先用内置示例策略体验</div>
+    </div>
+  </div>
+
+  <div class="detail-panel">
+    <div class="panel-hd"><div class="dot dot-green"></div>选中策略详情<span id="detailTitle" style="margin-left:auto;color:var(--text2);"></span></div>
+    <div class="logic-box" id="logicBox" style="display:none;"></div>
+    <div class="stat-cards" id="statCards">
+      <div class="empty-tip" style="width:100%;">点击左侧排名表任意一行查看交易明细</div>
+    </div>
+    <div class="trade-list" id="tradeList"></div>
+  </div>
+</div>
+
+<!-- ==================== CONTACT MODAL ==================== -->
+<button class="float-btn" onclick="openContact()">📈 专业机构</button>
+<div class="modal" id="contactModal">
+  <div class="modal-card">
+    <button class="modal-close" onclick="closeModal('contactModal')">×</button>
+    <div class="modal-title">专业机构量化交流</div>
+    <div class="modal-sub">DeepSeek 生成做T策略 · 本地回测验证 · 代码开源可查</div>
+    <div style="position:relative;width:168px;margin:0 auto 18px;padding:7px;background:#fff;border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.4)">
+      <img src="wechat-qr.png" alt="微信二维码" style="display:block;width:100%;border-radius:4px">
+      <span style="position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(90deg,#07c160,#0aa85a);color:#fff;font-size:9px;padding:3px 9px;border-radius:999px">微信扫码 · 专业机构量化交流</span>
+    </div>
+    <div style="text-align:left;padding:9px 11px;border-radius:10px;background:rgba(88,166,255,.08);border:1px solid rgba(88,166,255,.24);margin-bottom:9px">
+      <b style="display:block;font-size:12px;color:var(--text)">想体验专业机构量化？</b>
+      <span style="display:block;margin-top:4px;font-size:10px;line-height:1.65;color:var(--text2)">扫码交流，免费体验专业机构量化。</span>
+    </div>
+    <div style="text-align:left;padding:9px 11px;border-radius:10px;background:rgba(7,193,96,.06);border:1px solid rgba(7,193,96,.18);margin-bottom:10px;font-size:10px;line-height:1.7;color:var(--text2)">
+      <div>✓ 开源代码可查，回测过程可复现</div>
+      <div>✓ 可交流策略研究与回测方法（历史案例，仅供研究）</div>
+      <div>✓ 如后续提供投顾类服务，由持牌机构在合规前提下开展</div>
+    </div>
+    <div style="text-align:center;font-size:9px;line-height:1.7;color:var(--dim)">本项目为开源技术演示，不构成荐股；如需投顾类服务请核验对方持牌资质。本页面不构成任何投资建议，历史回测不代表未来收益，市场有风险。</div>
+  </div>
+</div>
+
+<!-- ==================== API SETTINGS MODAL ==================== -->
+<div class="modal" id="settingsModal">
+  <div class="modal-card">
+    <button class="modal-close" onclick="closeModal('settingsModal')">×</button>
+    <div class="modal-title">DeepSeek API 设置</div>
+    <div class="modal-sub">AI 策略生成需要你自己的 Key，本地保存，不联网上传</div>
+    <div class="api-field">
+      <input id="apiKeyInput" type="password" placeholder="sk-..." autocomplete="off">
+      <button class="btn btn-primary" onclick="saveApiKey()">保存</button>
+    </div>
+    <div class="api-help">
+      1. 前往 <a href="https://platform.deepseek.com" target="_blank">platform.deepseek.com</a> 注册并创建 Key（格式 sk-...）<br>
+      2. 粘贴到上方输入框，点击「保存」<br>
+      3. Key 仅存于本机浏览器 localStorage，不会上传任何服务器
+    </div>
+  </div>
+</div>
+
+<script>
+/* ==================== 全局状态 ==================== */
+let minBars = [];          // 个股 1 分钟 K 线
+let strategies = [];       // 当前策略列表（种子 + AI 生成）
+let results = [];          // 回测结果
+let selected = null;       // 当前选中结果
+let chart = null;
+let DS_KEY = localStorage.getItem('ds_api_key') || '';
+
+/* ==================== DSL 定义：指标词表 & 操作符 ==================== */
+// 可被 DeepSeek 引用的指标（term = 数字 或 {ind, args}）
+const IND_DEFS = {
+  close:      { args:0, desc:'收盘价' },
+  open:       { args:0, desc:'开盘价' },
+  high:       { args:0, desc:'最高价' },
+  low:        { args:0, desc:'最低价' },
+  volume:     { args:0, desc:'成交量' },
+  sma:        { args:1, desc:'收盘价 N 期简单均线' },
+  ema:        { args:1, desc:'收盘价 N 期指数均线' },
+  rsi:        { args:1, desc:'N 期相对强弱指标(0-100)' },
+  macd_line:  { args:3, desc:'MACD 快线 DIF (fast,slow,signal)' },
+  macd_hist:  { args:3, desc:'MACD 柱 (fast,slow,signal)' },
+  atr:        { args:1, desc:'N 期平均真实波幅' },
+  boll_upper: { args:2, desc:'布林上轨 (period,mult)' },
+  boll_mid:   { args:1, desc:'布林中轨 (period)' },
+  boll_lower: { args:2, desc:'布林下轨 (period,mult)' },
+  highest:    { args:1, desc:'含当前 K 线的 N 期最高价' },
+  lowest:     { args:1, desc:'含当前 K 线的 N 期最低价' },
+  prev_high:  { args:1, desc:'前 N 期最高价（不含当前）' },
+  prev_low:   { args:1, desc:'前 N 期最低价（不含当前）' },
+  roc:        { args:1, desc:'N 期涨跌幅 %' },
+  vol_ratio:  { args:1, desc:'量比 = 当前量 / N 期均量' }
+};
+const OPS = ['>','<','>=','<=','==','cross_above','cross_below'];
+const IND_NAMES = new Set(Object.keys(IND_DEFS));
+const OP_SET = new Set(OPS);
+
+/* ==================== 指标引擎 ==================== */
+function computeSeries(bars, ind, args){
+  const n = bars.length;
+  const out = new Array(n).fill(NaN);
+  switch(ind){
+    case 'close': for(let i=0;i<n;i++) out[i]=bars[i].close; return out;
+    case 'open':  for(let i=0;i<n;i++) out[i]=bars[i].open;  return out;
+    case 'high':  for(let i=0;i<n;i++) out[i]=bars[i].high;  return out;
+    case 'low':   for(let i=0;i<n;i++) out[i]=bars[i].low;   return out;
+    case 'volume':for(let i=0;i<n;i++) out[i]=bars[i].volume;return out;
+    case 'sma': {
+      const p = args[0]; let s = 0;
+      for(let i=0;i<n;i++){ s += bars[i].close; if(i>=p) s -= bars[i-p].close; if(i>=p-1) out[i]=s/p; }
+      return out;
+    }
+    case 'ema': {
+      const p = args[0]; const k = 2/(p+1); let prev = NaN;
+      for(let i=0;i<n;i++){ prev = (i===0) ? bars[i].close : bars[i].close*k + prev*(1-k); if(i>=p-1) out[i]=prev; }
+      return out;
+    }
+    case 'rsi': {
+      const p = args[0]; let g=0, l=0;
+      for(let i=1;i<n;i++){
+        const ch = bars[i].close - bars[i-1].close;
+        const ug = ch>0?ch:0, ul = ch<0?-ch:0;
+        if(i<=p){ g+=ug; l+=ul; }
+        else {
+          g = (g*(p-1)+ug)/p; l = (l*(p-1)+ul)/p;
+          if(i>=p) out[i] = l===0 ? 100 : 100 - 100/(1+g/l);
+        }
+      }
+      return out;
+    }
+    case 'macd_line':
+    case 'macd_hist': {
+      const f=args[0], s2=args[1], sig=args[2];
+      let e1=NaN, e2=NaN, e3=NaN;
+      for(let i=0;i<n;i++){
+        const c=bars[i].close;
+        e1 = i===0 ? c : c*(2/(f+1)) + e1*(1-2/(f+1));
+        e2 = i===0 ? c : c*(2/(s2+1)) + e2*(1-2/(s2+1));
+        const dif = e1-e2;
+        e3 = i===0 ? 0 : e3 + (2/(sig+1))*(dif-e3);
+        out[i] = ind==='macd_line' ? dif : dif-e3;
+      }
+      return out;
+    }
+    case 'atr': {
+      const p=args[0]; let prev=NaN;
+      for(let i=0;i<n;i++){
+        const tr = Math.max(bars[i].high-bars[i].low, Math.abs(bars[i].high-(i>0?bars[i-1].close:bars[i].close)), Math.abs(bars[i].low-(i>0?bars[i-1].close:bars[i].close)));
+        if(i===0) prev=tr; else prev=(prev*(p-1)+tr)/p;
+        if(i>=p-1) out[i]=prev;
+      }
+      return out;
+    }
+    case 'boll_mid': {
+      const p=args[0]; let s=0;
+      for(let i=0;i<n;i++){ s+=bars[i].close; if(i>=p) s-=bars[i-p].close; if(i>=p-1) out[i]=s/p; }
+      return out;
+    }
+    case 'boll_upper':
+    case 'boll_lower': {
+      const p=args[0], m=args[1];
+      let s=0;
+      for(let i=0;i<n;i++){
+        s+=bars[i].close; if(i>=p) s-=bars[i-p].close;
+        if(i>=p-1){
+          const ma=s/p; let v=0;
+          for(let j=i-p+1;j<=i;j++) v+=(bars[j].close-ma)*(bars[j].close-ma);
+          const sd=Math.sqrt(v/p);
+          out[i] = ind==='boll_upper' ? ma+m*sd : ma-m*sd;
+        }
+      }
+      return out;
+    }
+    case 'highest': {
+      const p=args[0];
+      for(let i=0;i<n;i++){ if(i<p-1) continue; let m=-Infinity; for(let j=i-p+1;j<=i;j++) m=Math.max(m,bars[j].high); out[i]=m; }
+      return out;
+    }
+    case 'lowest': {
+      const p=args[0];
+      for(let i=0;i<n;i++){ if(i<p-1) continue; let m=Infinity; for(let j=i-p+1;j<=i;j++) m=Math.min(m,bars[j].low); out[i]=m; }
+      return out;
+    }
+    case 'prev_high': {
+      const p=args[0];
+      for(let i=0;i<n;i++){ if(i<p) continue; let m=-Infinity; for(let j=i-p;j<i;j++) m=Math.max(m,bars[j].high); out[i]=m; }
+      return out;
+    }
+    case 'prev_low': {
+      const p=args[0];
+      for(let i=0;i<n;i++){ if(i<p) continue; let m=Infinity; for(let j=i-p;j<i;j++) m=Math.min(m,bars[j].low); out[i]=m; }
+      return out;
+    }
+    case 'roc': {
+      const p=args[0];
+      for(let i=0;i<n;i++){ if(i<p) continue; out[i]=(bars[i].close-bars[i-p].close)/bars[i-p].close*100; }
+      return out;
+    }
+    case 'vol_ratio': {
+      const p=args[0]; let s=0;
+      for(let i=0;i<n;i++){ s+=bars[i].volume; if(i>=p) s-=bars[i-p].volume; if(i>=p-1){ const ma=s/p; out[i]= ma>0? bars[i].volume/ma : 0; } }
+      return out;
+    }
+  }
+  return out;
+}
+
+/* ==================== DSL 校验 ==================== */
+function termValue(term, bars, cache, i){
+  if(typeof term === 'number') return term;
+  if(term && typeof term.ind === 'string'){
+    const args = Array.isArray(term.args)?term.args:[];
+    const key = term.ind + ':' + args.join(',');
+    if(!cache[key]) cache[key] = computeSeries(bars, term.ind, args);
+    return cache[key][i];
+  }
+  return NaN;
+}
+function evalCond(cond, bars, cache, i){
+  if(!cond || typeof cond.op !== 'string') return false;
+  const l = termValue(cond.left, bars, cache, i);
+  const r = termValue(cond.right, bars, cache, i);
+  if(!isFinite(l) || !isFinite(r)) return false;
+  switch(cond.op){
+    case '>':  return l > r;
+    case '<':  return l < r;
+    case '>=': return l >= r;
+    case '<=': return l <= r;
+    case '==': return Math.abs(l-r) < 1e-9;
+    case 'cross_above': {
+      const lp = termValue(cond.left, bars, cache, i-1);
+      const rp = termValue(cond.right, bars, cache, i-1);
+      if(!isFinite(lp) || !isFinite(rp)) return false;
+      return l > r && lp <= rp;
+    }
+    case 'cross_below': {
+      const lp = termValue(cond.left, bars, cache, i-1);
+      const rp = termValue(cond.right, bars, cache, i-1);
+      if(!isFinite(lp) || !isFinite(rp)) return false;
+      return l < r && lp >= rp;
+    }
+  }
+  return false;
+}
+function validTerm(t){
+  if(typeof t === 'number' && isFinite(t)) return true;
+  if(t && typeof t.ind === 'string' && IND_NAMES.has(t.ind)){
+    const args = Array.isArray(t.args)?t.args:[];
+    const need = IND_DEFS[t.ind].args;
+    if(args.length !== need) return false;
+    if(!args.every(a => typeof a === 'number' && isFinite(a) && a>0)) return false;
+    return true;
+  }
+  return false;
+}
+function validCond(c){
+  return c && validTerm(c.left) && OP_SET.has(c.op) && validTerm(c.right);
+}
+function validateStrategy(s){
+  if(!s || typeof s !== 'object') return null;
+  if(typeof s.name !== 'string' || !s.name.trim()) return null;
+  const entry = Array.isArray(s.entry) ? s.entry.filter(validCond) : [];
+  if(!entry.length) return null;
+  const exit = Array.isArray(s.exit) ? s.exit.filter(validCond) : [];
+  const clean = {
+    name: s.name.slice(0,40),
+    logic: typeof s.logic === 'string' ? s.logic.slice(0,200) : '',
+    entry, exit,
+    source: 'ai'
+  };
+  ['takeProfitPct','stopLossPct','maxHoldBars','feePct'].forEach(k=>{
+    if(typeof s[k] === 'number' && isFinite(s[k]) && s[k] > 0) clean[k] = s[k];
+  });
+  return clean;
+}
+
+/* ==================== 回测引擎 ==================== */
+function dayKey(bar){ return String(bar.time).replace(/\D/g,'').slice(0,8); }
+function backtest(bars, strat){
+  const fee = strat.feePct || 0.15;
+  const trades = [];
+  let pos = null;
+  function closeAt(idx, price, reason){
+    const entry = pos.entryPrice;
+    const gross = (price-entry)/entry*100;
+    const ret = gross - fee*2;
+    trades.push({
+      entryIdx:pos.entryIdx, exitIdx:idx,
+      entryTime:bars[pos.entryIdx].time, exitTime:bars[idx].time,
+      entryPrice:entry, exitPrice:price, retPct:ret, reason
+    });
+    pos = null;
+  }
+  const cache = {};
+  for(let i=0;i<bars.length;i++){
+    const isLastOfDay = i===bars.length-1 || dayKey(bars[i+1])!==dayKey(bars[i]);
+    if(!pos){
+      const entryOk = strat.entry.every(c=>evalCond(c, bars, cache, i));
+      if(entryOk){
+        pos = { entryIdx:i, entryPrice: bars[i].close };
+        continue; // 入场当根不平仓
+      }
+    }
+    if(pos){
+      const entry = pos.entryPrice;
+      const tp = strat.takeProfitPct, sl = strat.stopLossPct;
+      if(tp && bars[i].high >= entry*(1+tp/100)) closeAt(i, entry*(1+tp/100), '止盈');
+      else if(sl && bars[i].low <= entry*(1-sl/100)) closeAt(i, entry*(1-sl/100), '止损');
+      else if(strat.exit.some(c=>evalCond(c, bars, cache, i))) closeAt(i, bars[i].close, '信号');
+      else if(strat.maxHoldBars && i - pos.entryIdx >= strat.maxHoldBars) closeAt(i, bars[i].close, '超时');
+      else if(isLastOfDay) closeAt(i, bars[i].close, '收盘');
+    }
+  }
+  return calcStats(trades);
+}
+function computeMDD(trades){
+  let eq=1, pk=1, md=0;
+  trades.forEach(t=>{ eq*=(1+t.retPct/100); if(eq>pk)pk=eq; const dd=(pk-eq)/pk*100; if(dd>md)md=dd; });
+  return md;
+}
+function calcStats(trades){
+  if(!trades || !trades.length) return null;
+  const wins = trades.filter(t=>t.retPct>0), losses = trades.filter(t=>t.retPct<=0);
+  const totalReturn = trades.reduce((a,t)=>a+t.retPct,0);
+  const winRate = trades.length ? wins.length/trades.length*100 : 0;
+  const grossWin = wins.reduce((a,t)=>a+t.retPct,0);
+  const grossLoss = Math.abs(losses.reduce((a,t)=>a+t.retPct,0));
+  const profitFactor = grossLoss>0 ? grossWin/grossLoss : (grossWin>0?99:0);
+  return { trades, totalReturn, winRate, profitFactor, maxDrawdown:computeMDD(trades), tradeCount:trades.length };
+}
+function compositeScore(s){
+  if(s.tradeCount < 2) return -999;
+  const retScore = Math.max(-20, Math.min(20, s.totalReturn))/20*30;
+  const winScore = s.winRate*0.30;
+  const pfScore = Math.min(3, s.profitFactor)/3*20;
+  const ddScore = Math.max(0, 1 - s.maxDrawdown/5)*20;
+  return retScore + winScore + pfScore + ddScore;
+}
+
+/* ==================== 内置示例策略（无 Key 可体验） ==================== */
+const SEED_STRATEGIES = [
+  { name:'均线金叉做多', logic:'快线金叉慢线做多，死叉离场，配合止盈止损', source:'seed',
+    entry:[{left:{ind:'sma',args:[5]},op:'cross_above',right:{ind:'sma',args:[20]}}],
+    exit:[{left:{ind:'sma',args:[5]},op:'cross_below',right:{ind:'sma',args:[20]}}],
+    takeProfitPct:0.8, stopLossPct:0.5 },
+  { name:'RSI超卖反弹', logic:'RSI 进入超卖区低吸，回升至中位离场', source:'seed',
+    entry:[{left:{ind:'rsi',args:[14]},op:'<',right:30}],
+    exit:[{left:{ind:'rsi',args:[14]},op:'>',right:55}],
+    takeProfitPct:0.6, stopLossPct:0.6 },
+  { name:'MACD柱转正', logic:'MACD 柱由负转正做多，转负离场', source:'seed',
+    entry:[{left:{ind:'macd_hist',args:[12,26,9]},op:'cross_above',right:0}],
+    exit:[{left:{ind:'macd_hist',args:[12,26,9]},op:'cross_below',right:0}],
+    takeProfitPct:0.7, stopLossPct:0.5 },
+  { name:'突破前高', logic:'突破前 N 根高点追涨，跌破前低离场', source:'seed',
+    entry:[{left:'close',op:'cross_above',right:{ind:'prev_high',args:[15]}}],
+    exit:[{left:'close',op:'cross_below',right:{ind:'prev_low',args:[15]}}],
+    takeProfitPct:0.8, stopLossPct:0.5 },
+  { name:'量价齐升', logic:'放量且短线走强时进场，缩量或转弱离场', source:'seed',
+    entry:[{left:{ind:'vol_ratio',args:[20]},op:'>',right:1.5},{left:{ind:'roc',args:[5]},op:'>',right:0.3}],
+    exit:[{left:{ind:'vol_ratio',args:[20]},op:'<',right:0.8},{left:{ind:'roc',args:[5]},op:'<',right:-0.3}],
+    takeProfitPct:0.7, stopLossPct:0.5 }
+];
+
+/* ==================== 数据获取 ==================== */
+function codePrefix(code){
+  const c = String(code).replace(/[^0-9]/g,'');
+  if(c.startsWith('00') || c.startsWith('30')) return 'sz'+c;
+  if(c.startsWith('43') || c.startsWith('8') || c.startsWith('9')) return 'bj'+c;
+  return 'sh'+c;
+}
+async function fetchMinute(symbol){
+  const url = 'https://ifzq.gtimg.cn/appstock/app/kline/mkline?param='+symbol+',m1,,800';
+  const resp = await fetch(url);
+  if(!resp.ok) throw new Error('HTTP '+resp.status);
+  const json = await resp.json();
+  const d = json.data && json.data[symbol];
+  const raw = (d && d.m1) || [];
+  if(!raw.length) throw new Error('无分钟数据');
+  return raw.map(r=>({
+    time:String(r[0]), open:+r[1], close:+r[2], high:+r[3], low:+r[4], volume:+r[5]||0
+  }));
+}
+function fmtTime(t){
+  return t.slice(4,6)+'-'+t.slice(6,8)+' '+t.slice(8,10)+':'+t.slice(10,12);
+}
+// 接口不可用时的演示缓存：按 A 股交易时段生成 800 根确定性 1 分钟 K 线
+function genMockMinute(symbol){
+  function pad2(n){ return (n<10?'0':'')+n; }
+  const ds=[]; let cur=new Date(); cur.setHours(0,0,0,0);
+  while(ds.length<4){ const wd=cur.getDay(); if(wd!==0&&wd!==6) ds.unshift(new Date(cur)); cur.setDate(cur.getDate()-1); }
+  const slots=[];
+  ds.forEach(function(dt){
+    const y=dt.getFullYear(), mo=dt.getMonth()+1, da=dt.getDate();
+    [[570,691],[780,900]].forEach(function(seg){
+      for(let m=seg[0];m<seg[1];m++) slots.push(''+y+pad2(mo)+pad2(da)+pad2(Math.floor(m/60))+pad2(m%60));
+    });
+  });
+  const use=slots.slice(-800);
+  let seed=(parseInt(String(symbol).replace(/\D/g,''))||600036)%9973;
+  function rnd(){ seed=(seed*16807)%2147483647; return seed/2147483647; }
+  let price=(seed%2?11.8:28.6);
+  const bars=[];
+  for(let i=0;i<use.length;i++){
+    const o=price, c=+(o*(1+(rnd()-0.48)*0.002)).toFixed(2);
+    const h=+(Math.max(o,c)*(1+rnd()*0.0015)).toFixed(2);
+    const l=+(Math.min(o,c)*(1-rnd()*0.0015)).toFixed(2);
+    bars.push({time:use[i],open:o,close:c,high:h,low:l,volume:Math.round(5000+rnd()*45000)});
+    price=c;
+  }
+  return bars;
+}
+async function onFetch(){
+  const code = document.getElementById('stockCode').value.trim() || '600036';
+  const btn = document.getElementById('btnFetch');
+  const st = document.getElementById('dataStatus');
+  btn.disabled = true; btn.textContent = '获取中...';
+  st.innerHTML = '正在获取 '+code+' 1分钟K线...';
+  let isDemo = false;
+  try{
+    minBars = await fetchMinute(codePrefix(code));
+  }catch(e){
+    minBars = genMockMinute(code);
+    isDemo = true;
+  }
+  if(minBars.length){
+    const first = fmtTime(minBars[0].time), last = fmtTime(minBars[minBars.length-1].time);
+    if(isDemo){
+      st.innerHTML = '<span style="color:var(--gold)">'+code+' 演示缓存数据 · 模拟 1分钟K线 '+minBars.length+' 根（'+first+' ~ '+last+'）</span><br>接口不可用时自动使用缓存演示，填写 API Key 后可切换真实数据';
+    }else{
+      st.innerHTML = '<span style="color:var(--green-dn)">'+code+' 已加载 '+minBars.length+' 根（'+first+' ~ '+last+'）</span><br>就绪，可 AI 生成或批量回测';
+    }
+    document.getElementById('btnGen').disabled = false;
+    document.getElementById('btnBacktest').disabled = false;
+    results = []; selected = null;
+    document.getElementById('resultCount').textContent = '';
+    document.getElementById('chartTitle').textContent = code;
+    renderChart();
+    resetDetail();
+  }else{
+    st.innerHTML = '<span style="color:var(--red-up)">获取失败：无可用数据</span><br>请检查代码是否正确（如 600036）';
+  }
+  btn.disabled = false; btn.textContent = '获取数据';
+}
+
+/* ==================== DeepSeek 策略生成 ==================== */
+function ensureApiKey(){
+  if(DS_KEY) return true;
+  openSettings();
+  return false;
+}
+async function onGenerate(){
+  if(!ensureApiKey()) return;
+  if(!minBars.length){ alert('请先获取 1 分钟数据'); return; }
+  const btn = document.getElementById('btnGen');
+  const st = document.getElementById('dataStatus');
+  btn.disabled = true; btn.textContent = '生成中...';
+  st.innerHTML = '正在请求 DeepSeek 生成策略（约 10~30 秒）...';
+  try{
+    const spec = buildDslSpec();
+    const dataCtx = buildDataContext();
+    const messages = [
+      { role:'system', content:'你是资深量化交易研究员，擅长设计 A 股日内做T（高抛低吸降成本）策略。你只输出一个 JSON 对象，不要输出任何其它文字或代码块。' },
+      { role:'user', content: buildPrompt(spec, dataCtx) }
+    ];
+    const resp = await fetch('https://api.deepseek.com/v1/chat/completions', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+DS_KEY },
+      body: JSON.stringify({ model:'deepseek-chat', messages, temperature:0.7, response_format:{type:'json_object'} })
+    });
+    if(!resp.ok){
+      const err = await resp.text();
+      throw new Error('API '+resp.status+(err.includes('401')?'：Key 无效或过期，请到 API 设置更新':'' ));
+    }
+    const json = await resp.json();
+    const content = json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content;
+    const parsed = JSON.parse(content);
+    const arr = Array.isArray(parsed.strategies) ? parsed.strategies : [];
+    const valid = arr.map(validateStrategy).filter(Boolean);
+    if(!valid.length) throw new Error('DeepSeek 返回的策略无法通过校验，请重试');
+    strategies = SEED_STRATEGIES.concat(valid);
+    st.innerHTML = '<span style="color:var(--gold)">AI 已生成 '+valid.length+' 个策略</span>，自动回测验证中...';
+    runBacktest();
+  }catch(e){
+    st.innerHTML = '<span style="color:var(--red-up)">生成失败：'+e.message+'</span>';
+  }finally{
+    btn.disabled = false; btn.textContent = 'AI生成策略';
+  }
+}
+function buildDslSpec(){
+  const inds = Object.keys(IND_DEFS).map(k=>{
+    const d = IND_DEFS[k];
+    return d.args ? k+'('+(d.args===1?'N':d.args===2?'N,M':'fast,slow,signal')+')：'+d.desc : k+'：'+d.desc;
+  }).join('\n');
+  return inds + '\n\n操作符：' + OPS.join('、');
+}
+function buildDataContext(){
+  const n = minBars.length;
+  const last = minBars[n-1];
+  const first = minBars[0];
+  const closes = minBars.map(b=>b.close);
+  const hi = Math.max(...minBars.map(b=>b.high));
+  const lo = Math.min(...minBars.map(b=>b.low));
+  const range = (hi-lo)/lo*100;
+  const sample = minBars.slice(-60).map(b=>[b.time.slice(8), b.close.toFixed(2), b.high.toFixed(2), b.low.toFixed(2), b.volume]);
+  return '标的代码：'+document.getElementById('stockCode').value.trim()+
+    '\nK线周期：1 分钟，共 '+n+' 根（'+fmtTime(first.time)+' ~ '+fmtTime(last.time)+'）'+
+    '\n最新价：'+last.close.toFixed(2)+'，区间振幅约 '+range.toFixed(2)+'%'+
+    '\n最近60根 [时分, 收盘, 最高, 最低, 量]：'+JSON.stringify(sample);
+}
+function buildPrompt(spec, dataCtx){
+  return '请设计 10 个适合 1 分钟 K 线日内做T（当日低买高卖、收盘前平仓、降低持仓成本）的量化策略。\n\n'+
+    '【可用指标】\n'+spec+'\n\n'+
+    '【策略 DSL 格式】每个策略是一个对象：\n'+
+    '{\n'+
+    '  "name":"中文名(简短)",\n'+
+    '  "logic":"一句话逻辑说明",\n'+
+    '  "entry":[{"left":<term>,"op":"<操作符>","right":<term>}],  // 多个条件需全部满足(AND)\n'+
+    '  "exit":[{"left":<term>,"op":"<操作符>","right":<term>}],   // 任一满足即离场(OR)\n'+
+    '  "takeProfitPct":0.8,   // 止盈百分比(可选, 通常0.3~1.5)\n'+
+    '  "stopLossPct":0.5,     // 止损百分比(可选, 通常0.3~0.8)\n'+
+    '  "maxHoldBars":60       // 最长持仓K线数(可选)\n'+
+    '}\n'+
+    '其中 <term> 是数字（如 30、1.5）或 {"ind":"sma","args":[5]}。\n\n'+
+    '【要求】\n'+
+    '1. 策略类型要多样：均线/动量/超跌反弹/突破/量价/波动率/布林带/MACD/RSI 等组合，避免重复；\n'+
+    '2. 只使用上面列出的指标和操作符，参数取常见合理值；\n'+
+    '3. 止盈止损百分比要符合日内做T（单笔目标 0.3%~1.5%，止损 0.3%~0.8%）；\n'+
+    '4. 只输出一个 JSON 对象，格式：{"strategies":[...]}，不要 markdown 代码块。\n\n'+
+    '【当前数据】\n'+dataCtx;
+}
+
+/* ==================== 批量回测 ==================== */
+function onBacktest(){
+  if(!minBars.length){ alert('请先获取数据'); return; }
+  strategies = strategies.length ? strategies : SEED_STRATEGIES.slice();
+  runBacktest();
+}
+function runBacktest(){
+  if(!minBars.length) return;
+  const btn = document.getElementById('btnBacktest');
+  btn.disabled = true; btn.textContent = '回测中...';
+  results = [];
+  setTimeout(()=>{
+    strategies.forEach(s=>{
+      const st = backtest(minBars, s);
+      if(st && st.tradeCount >= 2){
+        results.push({ strategy:s, ...st, score:compositeScore(st) });
+      }
+    });
+    results.sort((a,b)=>b.score-a.score);
+    selected = null;
+    document.getElementById('resultCount').textContent = results.length + ' 组';
+    renderResults();
+    resetDetail();
+    btn.disabled = false; btn.textContent = '批量回测';
+  }, 30);
+}
+
+/* ==================== 图表渲染 ==================== */
+function renderChart(){
+  const el = document.getElementById('chart');
+  if(!chart) chart = echarts.init(el, null, {devicePixelRatio: devicePixelRatio||1});
+  if(!minBars.length){ chart.clear(); return; }
+  const labels = minBars.map(b=>fmtTime(b.time));
+  const ohlc = minBars.map(b=>[b.open, b.close, b.low, b.high]);
+  const mkData = [];
+  if(selected && selected.trades){
+    selected.trades.forEach(t=>{
+      mkData.push({ coord:[labels[t.entryIdx], minBars[t.entryIdx].low], value:'买', itemStyle:{color:'#f85149'} });
+      mkData.push({ coord:[labels[t.exitIdx], minBars[t.exitIdx].high], value:'卖', symbolRotate:180, itemStyle:{color:'#3fb950'} });
+    });
+  }
+  const series = [{
+    name:'K线', type:'candlestick', data:ohlc, barMaxWidth:4,
+    itemStyle:{ color:'#f85149', color0:'#3fb950', borderColor:'#f85149', borderColor0:'#3fb950' },
+    markPoint:{ symbol:'triangle', symbolSize:11, label:{show:false}, data:mkData }
+  }];
+  const option = {
+    backgroundColor:'transparent', animation:false,
+    tooltip:{ trigger:'axis', axisPointer:{type:'cross'}, backgroundColor:'rgba(13,15,20,.96)', borderColor:'rgba(255,255,255,.12)', textStyle:{fontSize:11,color:'#ddd'} },
+    grid:{ left:58, right:18, top:16, bottom:44 },
+    xAxis:{ type:'category', data:labels, axisLabel:{color:'#888',fontSize:9}, axisLine:{lineStyle:{color:'rgba(255,255,255,.08)'}} },
+    yAxis:{ type:'value', scale:true, axisLabel:{color:'#888',fontSize:9}, splitLine:{lineStyle:{color:'rgba(255,255,255,.06)'}} },
+    dataZoom:[
+      { type:'inside', start:0, end:100 },
+      { type:'slider', bottom:6, height:18, borderColor:'rgba(255,255,255,.1)', backgroundColor:'rgba(22,27,34,.9)', textStyle:{color:'#888',fontSize:9} }
+    ],
+    series
+  };
+  chart.setOption(option, true);
+}
+
+/* ==================== 结果表渲染 ==================== */
+function renderResults(){
+  const wrap = document.getElementById('resultTable');
+  if(!results.length){ wrap.innerHTML = '<div class="empty-tip">无符合条件的策略（交易笔数不足）</div>'; return; }
+  let h = '<table><thead><tr><th>#</th><th>策略</th><th>来源</th><th>总收益%</th><th>胜率%</th><th>笔数</th><th>盈亏比</th><th>回撤%</th><th>评分</th></tr></thead><tbody>';
+  results.forEach((r,i)=>{
+    const s = r.strategy;
+    const cls = r.totalReturn>=0?'pos':'neg';
+    const sel = selected===r?'sel':'';
+    const srcChip = s.source==='ai' ? '<span class="src-chip chip-ai">AI</span>' : '<span class="src-chip chip-seed">示例</span>';
+    h += '<tr class="'+sel+'" onclick="selectResult('+i+')">';
+    h += '<td>'+(i+1)+'</td>';
+    h += '<td class="name-cell">'+esc(s.name)+'</td>';
+    h += '<td>'+srcChip+'</td>';
+    h += '<td class="'+cls+'">'+r.totalReturn.toFixed(2)+'</td>';
+    h += '<td>'+r.winRate.toFixed(1)+'</td>';
+    h += '<td>'+r.tradeCount+'</td>';
+    h += '<td>'+(r.profitFactor>=99?'∞':r.profitFactor.toFixed(2))+'</td>';
+    h += '<td class="neg">'+r.maxDrawdown.toFixed(2)+'</td>';
+    h += '<td style="color:var(--gold);font-weight:700;">'+(r.score<=-999?'-':r.score.toFixed(1))+'</td>';
+    h += '</tr>';
+  });
+  h += '</tbody></table>';
+  wrap.innerHTML = h;
+}
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+/* ==================== 选中详情 ==================== */
+function selectResult(i){
+  selected = results[i];
+  renderResults();
+  renderChart();
+  const s = selected.strategy;
+  document.getElementById('detailTitle').textContent = s.name + (s.source==='ai'?' (AI生成)':' (内置示例)');
+  const lb = document.getElementById('logicBox');
+  lb.style.display = 'block';
+  lb.innerHTML = '<b style="color:var(--gold);">逻辑：</b>'+esc(s.logic||'无');
+  const st = selected;
+  const cards = [
+    ['总收益%', st.totalReturn.toFixed(2), st.totalReturn>=0?'pos':'neg'],
+    ['胜率%', st.winRate.toFixed(1), ''],
+    ['交易笔数', st.tradeCount, ''],
+    ['盈亏比', st.profitFactor>=99?'∞':st.profitFactor.toFixed(2), ''],
+    ['最大回撤%', st.maxDrawdown.toFixed(2), 'neg'],
+    ['平均每笔%', (st.totalReturn/st.tradeCount).toFixed(3), st.totalReturn>=0?'pos':'neg'],
+    ['综合评分', st.score.toFixed(1), 'gold']
+  ];
+  document.getElementById('statCards').innerHTML = cards.map(c=>
+    '<div class="stat-card"><div class="k">'+c[0]+'</div><div class="v" style="color:'+(c[2]==='gold'?'var(--gold)':c[2]==='pos'?'var(--red-up)':c[2]==='neg'?'var(--green-dn)':'var(--text)')+'">'+c[1]+'</div></div>'
+  ).join('');
+  let th = '<div style="font-size:11px;color:var(--text2);margin-bottom:6px;">交易明细（'+st.trades.length+' 笔）</div>';
+  th += '<table><thead><tr><th>#</th><th>买入时间</th><th>买价</th><th>卖出时间</th><th>卖价</th><th>收益%</th><th>离场</th></tr></thead><tbody>';
+  st.trades.forEach((t,i)=>{
+    th += '<tr><td>'+(i+1)+'</td><td>'+fmtTime(t.entryTime)+'</td><td>'+t.entryPrice.toFixed(2)+'</td><td>'+fmtTime(t.exitTime)+'</td><td>'+t.exitPrice.toFixed(2)+'</td><td class="'+(t.retPct>=0?'pos':'neg')+'">'+t.retPct.toFixed(2)+'</td><td>'+t.reason+'</td></tr>';
+  });
+  th += '</tbody></table>';
+  document.getElementById('tradeList').innerHTML = th;
+}
+function resetDetail(){
+  document.getElementById('detailTitle').textContent = '';
+  document.getElementById('logicBox').style.display = 'none';
+  document.getElementById('statCards').innerHTML = '<div class="empty-tip" style="width:100%;">点击左侧排名表任意一行查看交易明细</div>';
+  document.getElementById('tradeList').innerHTML = '';
+}
+
+/* ==================== 联系方式 & 设置 ==================== */
+function openContact(){ document.getElementById('contactModal').classList.add('show'); }
+function openSettings(){ document.getElementById('settingsModal').classList.add('show'); }
+function closeModal(id){ document.getElementById(id).classList.remove('show'); }
+function saveApiKey(){
+  const v = document.getElementById('apiKeyInput').value.trim();
+  if(!v){ alert('请输入 API Key'); return; }
+  DS_KEY = v;
+  localStorage.setItem('ds_api_key', v);
+  document.getElementById('apiKeyInput').value = '';
+  closeModal('settingsModal');
+  document.getElementById('dataStatus').innerHTML = '<span style="color:var(--green-dn)">API Key 已保存</span><br>可点击「AI生成策略」';
+}
+
+/* ==================== 初始化 ==================== */
+(function init(){
+  // 有 Key 时在输入框预填占位提示
+  if(DS_KEY){
+    document.getElementById('apiKeyInput').placeholder = '已保存 Key（'+DS_KEY.slice(0,6)+'...），输入新 Key 可覆盖';
+  }
+  // 默认加载示例策略，保证无 Key 也能回测
+  strategies = SEED_STRATEGIES.slice();
+  // 每次会话首次进入自动弹出联系方式
+  try {
+    if(!sessionStorage.getItem('wx_contact_shown')){
+      sessionStorage.setItem('wx_contact_shown','1');
+      setTimeout(openContact, 600);
+    }
+  } catch(e){ setTimeout(openContact, 600); }
+})();
+</script>
+<script src="assets/replay.js" data-click="#btnFetch@0,#btnBacktest@6000" data-wait="14000"></script>
+</body>
+</html>
