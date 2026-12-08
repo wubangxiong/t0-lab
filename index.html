@@ -146,7 +146,7 @@ tbody tr.sel{ background:rgba(210,153,29,.12); box-shadow:inset 2px 0 0 var(--go
   <button class="btn btn-cyan" id="btnGen" onclick="onGenerate()" disabled>AI生成策略</button>
   <button class="btn btn-primary" id="btnBacktest" onclick="onBacktest()" disabled>批量回测</button>
   <button class="btn btn-ghost" onclick="openSettings()">⚙ API设置</button>
-  <button class="btn btn-ghost" onclick="openContact()">📈 专业机构</button>
+  <button class="btn btn-ghost" onclick="openContact()">📈 专业量化</button>
 
   <div class="data-status" id="dataStatus">尚未加载数据<br>免费接口单次约 800 根（3~4 个交易日）</div>
 </div>
@@ -176,24 +176,33 @@ tbody tr.sel{ background:rgba(210,153,29,.12); box-shadow:inset 2px 0 0 var(--go
 </div>
 
 <!-- ==================== CONTACT MODAL ==================== -->
-<button class="float-btn" onclick="openContact()">📈 专业机构</button>
+<button class="float-btn" onclick="openContact()">📈 专业量化</button>
 <div class="modal" id="contactModal">
   <div class="modal-card">
     <button class="modal-close" onclick="closeModal('contactModal')">×</button>
-    <div class="modal-title">专业机构量化交流</div>
+    <div class="modal-title">专业量化交流</div>
     <div class="modal-sub">DeepSeek 生成做T策略 · 本地回测验证 · 代码开源可查</div>
-    <div style="position:relative;width:168px;margin:0 auto 18px;padding:7px;background:#fff;border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.4)">
-      <img src="wechat-qr.png" alt="微信二维码" style="display:block;width:100%;border-radius:4px">
-      <span style="position:absolute;left:50%;bottom:-10px;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(90deg,#07c160,#0aa85a);color:#fff;font-size:9px;padding:3px 9px;border-radius:999px">微信扫码 · 专业机构量化交流</span>
+    <div style="display:flex;justify-content:center;align-items:stretch;gap:12px;margin:0 auto 20px">
+      <div style="position:relative;width:min(190px,46vw);padding:0;background:transparent;border-radius:16px;box-shadow:0 12px 30px rgba(0,0,0,.5)">
+        <img src="wechat-qr.png" alt="QQ群二维码" style="display:block;width:100%;height:auto;border-radius:16px">
+        <span style="position:relative;display:table;margin:9px auto 0;white-space:nowrap;background:linear-gradient(90deg,#12b7f5,#0a84ff);color:#fff;font-size:9px;padding:3px 9px;border-radius:999px">QQ扫码 · WGG股票量化VIP群</span>
+      </div>
+      <div style="position:relative;width:min(165px,40vw);border-radius:16px;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,.5)">
+        <img src="pro-software.jpg" alt="本人自制实战专业量化软件" style="display:block;width:100%;height:100%;object-fit:contain">
+        <span style="position:absolute;left:50%;transform:translateX(-50%);bottom:10px;white-space:nowrap;background:linear-gradient(90deg,#12b7f5,#0a84ff);color:#fff;font-size:11px;padding:4px 12px;border-radius:999px;box-shadow:0 3px 10px rgba(0,0,0,.35)">本人自制实战专业量化软件</span>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:7px;margin:-8px 0 14px">
+      <a href="https://www.vwxm.com/links/4DE75AB2" target="_blank" rel="noopener" style="display:block;text-align:center;padding:10px;border-radius:8px;font-size:12px;font-weight:700;letter-spacing:.3px;text-decoration:none;color:#fff;background:linear-gradient(100deg,#12b7f5,#0a84ff);box-shadow:0 6px 16px rgba(18,183,245,.3)">专业软件体验 →</a>
     </div>
     <div style="text-align:left;padding:9px 11px;border-radius:10px;background:rgba(88,166,255,.08);border:1px solid rgba(88,166,255,.24);margin-bottom:9px">
-      <b style="display:block;font-size:12px;color:var(--text)">想体验专业机构量化？</b>
-      <span style="display:block;margin-top:4px;font-size:10px;line-height:1.65;color:var(--text2)">扫码交流，免费体验专业机构量化。</span>
+      <b style="display:block;font-size:12px;color:var(--text)">想体验专业量化？</b>
+      <span style="display:block;margin-top:4px;font-size:10px;line-height:1.65;color:var(--text2)">扫码交流，免费体验专业量化。</span>
     </div>
     <div style="text-align:left;padding:9px 11px;border-radius:10px;background:rgba(7,193,96,.06);border:1px solid rgba(7,193,96,.18);margin-bottom:10px;font-size:10px;line-height:1.7;color:var(--text2)">
       <div>✓ 开源代码可查，回测过程可复现</div>
       <div>✓ 可交流策略研究与回测方法（历史案例，仅供研究）</div>
-      <div>✓ 如后续提供投顾类服务，由持牌机构在合规前提下开展</div>
+      <div>✓ 如后续提供投顾类服务，由持牌方在合规前提下开展</div>
     </div>
     <div style="text-align:center;font-size:9px;line-height:1.7;color:var(--dim)">本项目为开源技术演示，不构成荐股；如需投顾类服务请核验对方持牌资质。本页面不构成任何投资建议，历史回测不代表未来收益，市场有风险。</div>
   </div>
